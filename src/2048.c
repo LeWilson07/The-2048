@@ -1,15 +1,120 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <pthread.h>
+#include <signal.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <stdbool.h>
+
+#include "utils.h"
+#include "2048.h"
 
 
+void *moove_score_loop(void *arg);
+void *goal_loop(void *arg);
 
+void sig_move_handler(int sig);
+void sig_goal_handler(int sig);
 
+game g;
+pthread_t MoveAndScore, Goal;
+int current_direction;
+bool ingame;
+int pipe_fd;
+
+// Handlers vides pour débloquer pause()
+void sig_move_handler(int sig) { }
+void sig_goal_handler(int sig) { }
 
 int main()
 {
+    struct sigaction sa_move, sa_goal;
+
+    // Handler pour Move & Score
+    sa_move.sa_handler = sig_move_handler;
+    sigemptyset(&sa_move.sa_mask);
+    sa_move.sa_flags = 0;
+    sigaction(SIGUSR1, &sa_move, NULL);
+
+    // Handler pour Goal
+    sa_goal.sa_handler = sig_goal_handler;
+    sigemptyset(&sa_goal.sa_mask);
+    sa_goal.sa_flags = 0;
+    sigaction(SIGUSR2, &sa_goal, NULL);
+
+    init_game(&g);
+    g.tab[2] = 2;
+    ingame = true;
+
+    // Création des threads
+    pthread_create(&MoveAndScore, NULL, moove_score_loop, NULL);
+    pthread_create(&Goal, NULL, goal_loop, NULL);
+
     printf("2048 lancé\n");
+    print_debug_tab(&g);
+
+    // Ouverture FIFO
+    mkfifo(PIPE_NAME, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
 
 
+    pipe_fd = open(PIPE_NAME, O_RDONLY);
+    if(pipe_fd < 0) { perror("open"); exit(EXIT_FAILURE); }
 
+    int dir;
+    while(ingame)
+    {
+        if(read(pipe_fd, &dir, sizeof(int)) <= 0) continue;
 
+        if(dir == -1)
+        {
+            printf("Abandon du jeu\n");
+            ingame = false;
+            pthread_kill(MoveAndScore, SIGUSR1);
+            pthread_kill(Goal, SIGUSR2);
+            break;
+        }
+
+        current_direction = dir;
+        pthread_kill(MoveAndScore, SIGUSR1); // réveiller le thread Move
+    }
+
+    close(pipe_fd);
+    unlink(PIPE_NAME);
+
+    pthread_join(MoveAndScore, NULL);
+    pthread_join(Goal, NULL);
+
+    printf("Fin du jeu\n");
     return 0;
+}
+
+// Thread Move & Score
+void *moove_score_loop(void *arg)
+{
+    while(ingame)
+    {
+        pause(); // attend SIGUSR1
+        if(!ingame) break;
+
+        move_and_score(&g, current_direction);
+        print_debug_tab(&g);
+
+    }
+    return NULL;
+}
+
+// Thread Goal
+void *goal_loop(void *arg)
+{
+    while(ingame)
+    {
+        pause(); // attend SIGUSR2
+        if(!ingame) break;
+
+        printf("[Goal] Vérification de l'état du jeu\n");
+        print_debug_tab(&g);
+
+    }
+    return NULL;
 }

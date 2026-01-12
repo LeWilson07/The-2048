@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -Werror -std=c11
+CFLAGS = -Wall -Wextra -Werror -Wno-unused-parameter -pthread
 
 SRC_DIR = src
 OBJ_DIR = build
