@@ -7,8 +7,9 @@
 #include <sys/stat.h>
 #include <stdbool.h>
 
-#include "utils.h"
+#include "game.h"
 #include "2048.h"
+#include "utils.h"
 
 
 void *moove_score_loop(void *arg);
@@ -23,25 +24,31 @@ int current_direction;
 bool ingame;
 int pipe_fd;
 
-// Handlers vides pour débloquer pause()
-void sig_move_handler(int sig) { }
-void sig_goal_handler(int sig) { }
+void sig_kill(int sig) { 
+    printf("bye bye\n");
+    ingame=false;
+}
+
+
 
 int main()
 {
-    struct sigaction sa_move, sa_goal;
+    struct sigaction sa_move, sa_goal,sa_kill;
 
-    // Handler pour Move & Score
-    sa_move.sa_handler = sig_move_handler;
-    sigemptyset(&sa_move.sa_mask);
-    sa_move.sa_flags = 0;
-    sigaction(SIGUSR1, &sa_move, NULL);
+ 
+    my_sigaction(&sa_kill,sig_kill,SIGINT);
+    my_sigaction(&sa_move,sig_move_handler,SIGUSR1);
+    my_sigaction(&sa_goal,sig_goal_handler,SIGUSR1);
 
-    // Handler pour Goal
-    sa_goal.sa_handler = sig_goal_handler;
-    sigemptyset(&sa_goal.sa_mask);
-    sa_goal.sa_flags = 0;
-    sigaction(SIGUSR2, &sa_goal, NULL);
+    // // Handler pour Goal
+    // memset(&sa_goal, 0, sizeof(sa_goal));
+    // sa_goal.sa_handler = sig_goal_handler;
+    // sigaction(SIGUSR2, &sa_goal, NULL);
+
+    // // Handler pour Move & Score
+    // memset(&sa_move, 0, sizeof(sa_move));
+    // sa_move.sa_handler = sig_move_handler;
+    // sigaction(SIGUSR1, &sa_move, NULL);
 
     init_game(&g);
     g.tab[2] = 2;
@@ -71,7 +78,7 @@ int main()
             printf("Abandon du jeu\n");
             ingame = false;
             pthread_kill(MoveAndScore, SIGUSR1);
-            pthread_kill(Goal, SIGUSR2);
+            pthread_kill(Goal, SIGUSR1);
             break;
         }
 
@@ -80,7 +87,6 @@ int main()
     }
 
     close(pipe_fd);
-    unlink(PIPE_NAME);
 
     pthread_join(MoveAndScore, NULL);
     pthread_join(Goal, NULL);
@@ -92,6 +98,7 @@ int main()
 // Thread Move & Score
 void *moove_score_loop(void *arg)
 {
+
     while(ingame)
     {
         pause(); // attend SIGUSR1
@@ -109,7 +116,7 @@ void *goal_loop(void *arg)
 {
     while(ingame)
     {
-        pause(); // attend SIGUSR2
+        pause(); // attend SIGUSR1
         if(!ingame) break;
 
         printf("[Goal] Vérification de l'état du jeu\n");
@@ -118,3 +125,8 @@ void *goal_loop(void *arg)
     }
     return NULL;
 }
+
+
+// Handlers vides pour débloquer pause()
+void sig_move_handler(int sig) { }
+void sig_goal_handler(int sig) { }

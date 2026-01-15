@@ -6,7 +6,7 @@ OBJ_DIR = build
 BIN_DIR = bin
 
 COMMON_SRC = utils.c
-COMMON_OBJ = $(OBJ_DIR)/utils.o
+COMMON_OBJ = $(OBJ_DIR)/utils.o $(OBJ_DIR)/game.o
 
 all: $(BIN_DIR)/main $(BIN_DIR)/2048
 

@@ -13,13 +13,15 @@
 
 
 int fd;
+int ret;
 
 void handle_sigint(int sig)
 {
-    int quit = -1;
-    write(fd, &quit, sizeof(int));
+    printf("Aurevoir\n");
     close(fd);
-    exit(0);
+    kill(ret,SIGINT);
+    exit(EXIT_SUCCESS);
+
 }
 
 
@@ -27,7 +29,7 @@ int main()
 {
     printf("Main lancé\n");
 
-    int ret;
+
 
 
     mkfifo(PIPE_NAME,  S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
@@ -56,10 +58,10 @@ int main()
         }
 
         struct sigaction sa;
+        memset(&sa, 0, sizeof(sa));
         sa.sa_handler = handle_sigint;
-        sigemptyset(&sa.sa_mask);
-        sa.sa_flags = 0;
         sigaction(SIGINT, &sa, NULL);
+        //my_sigaction(&sa,handle_sigint,SIGINT);
 
         char c;
         int dir;
