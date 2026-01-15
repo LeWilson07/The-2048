@@ -58,10 +58,10 @@ int main()
         }
 
         struct sigaction sa;
-        memset(&sa, 0, sizeof(sa));
-        sa.sa_handler = handle_sigint;
-        sigaction(SIGINT, &sa, NULL);
-        //my_sigaction(&sa,handle_sigint,SIGINT);
+        // memset(&sa, 0, sizeof(sa));
+        // sa.sa_handler = handle_sigint;
+        // sigaction(SIGINT, &sa, NULL);
+        my_sigaction(&sa,handle_sigint,SIGINT);
 
         char c;
         int dir;

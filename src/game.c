@@ -6,8 +6,16 @@ void init_game(game *g){
     g->gamestate = 0;
 }
 
+bool check_end_game(const game *g)
+{
+    if (has_empty_cell(g))
+        return false;
 
-bool check_end_game(const game *g);
+    if (has_possible_merge(g))
+        return false;
+
+    return true;
+}
 
 
 
@@ -169,6 +177,40 @@ bool move_and_score(game *g, direction direction)
 
     return moved;
 }
+
+
+bool has_possible_merge(const game *g)
+{
+    for (int i = 0; i < 4; i++)
+    {
+        for (int j = 0; j < 4; j++)
+        {
+            int current = g->tab[i * 4 + j];
+
+            // Droite
+            if (j < 3 && current == g->tab[i * 4 + (j + 1)])
+                return true;
+
+            // Bas
+            if (i < 3 && current == g->tab[(i + 1) * 4 + j])
+                return true;
+        }
+    }
+    return false;
+}
+
+
+bool has_empty_cell(const game *g)
+{
+    for (int i = 0; i < 16; i++)
+    {
+        if (g->tab[i] == 0)
+            return true;
+    }
+    return false;
+}
+
+
 
 
 
