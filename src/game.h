@@ -32,3 +32,7 @@ bool move_and_score(game *g, direction direction);
 void print_debug_tab(game *g);
 
 bool slide_and_merge(int line[4], int *score);
+
+bool has_possible_merge(const game *g);
+
+bool has_empty_cell(const game *g);
