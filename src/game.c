@@ -2,8 +2,9 @@
 #include "game.h"
 #include <stdio.h>
 void init_game(game *g){
-    memset(g->tab,0,sizeof(int));
+    memset(g->tab,0,sizeof(g->tab));
     g->gamestate = 0;
+    g->scores = 0;
 }
 
 bool check_end_game(const game *g)
@@ -17,7 +18,15 @@ bool check_end_game(const game *g)
     return true;
 }
 
-
+bool check_victory(const game *g)
+{
+    for (int i = 0; i < 16; i++)
+    {
+        if (g->tab[i] == 2048)
+            return true;
+    }
+    return false;
+}
 
 void end_game(game *g);
 
@@ -171,7 +180,11 @@ bool move_and_score(game *g, direction direction)
     {
         int idx = get_random_empty_index(g);
         if (idx != -1){
-            g->tab[idx] = 2;
+            if ((rand() % 2) == 0) { 
+              g->tab[idx] = 4;
+            } else {
+                g->tab[idx] = 2;
+            }
         }
     }
 

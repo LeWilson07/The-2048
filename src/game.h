@@ -3,8 +3,8 @@
 #include "utils.h"
 
 //state of the game
-#define WIN 0
-#define PLAYING 1
+#define PLAYING 0
+#define WIN 1
 #define LOOSE 2
 
 
@@ -18,6 +18,7 @@ typedef struct game
 
 void init_game(game *g);
 bool check_end_game(const game *g);
+bool check_victory(const game *g);
 void end_game(game *g);
 
 

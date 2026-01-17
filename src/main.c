@@ -5,6 +5,7 @@
 #include <signal.h>
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <time.h>
 
 #include "utils.h"
 
@@ -17,7 +18,6 @@ int ret;
 
 void handle_sigint(int sig)
 {
-    printf("Aurevoir\n");
     close(fd);
     kill(ret,SIGINT);
     exit(EXIT_SUCCESS);
@@ -27,7 +27,6 @@ void handle_sigint(int sig)
 
 int main()
 {
-    printf("Main lancé\n");
 
 
 
@@ -66,19 +65,18 @@ int main()
         char c;
         int dir;
 
-        printf("z=UP s=DOWN q=LEFT d=RIGHT Ctrl+C=quit\n");
 
         while (1)
         {
-            scanf(" %c", &c);
+            if (scanf(" %c", &c) <= 0) break;
 
             switch (c)
             {
-            case 'z': dir = UP; break;
-            case 's': dir = DOWN; break;
-            case 'q': dir = LEFT; break;
-            case 'd': dir = RIGHT; break;
-            default: continue;
+                case 'z': dir = UP; break;
+                case 's': dir = DOWN; break;
+                case 'q': dir = LEFT; break;
+                case 'd': dir = RIGHT; break;
+                default: continue;
             }
 
             int n =write(fd, &dir, sizeof(int));

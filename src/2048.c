@@ -23,6 +23,7 @@ pthread_t MoveAndScore, Goal;
 int current_direction;
 bool ingame;
 int pipe_fd;
+int pipe_affichage[2];
 
 void sig_kill(int sig) { 
     printf("bye bye\n");
@@ -50,6 +51,24 @@ int main()
     // sa_move.sa_handler = sig_move_handler;
     // sigaction(SIGUSR1, &sa_move, NULL);
 
+    // Création pipe anonyme
+    if (pipe(pipe_affichage) == -1) {
+        perror("pipe affichage");
+        exit(EXIT_FAILURE);
+    }
+
+    pid_t pid = fork();
+    if (pid == 0) {
+        close(pipe_affichage[1]);
+        dup2(pipe_affichage[0], STDIN_FILENO);
+        execl("./bin/affichage", "affichage", NULL);
+        perror("execl");
+        exit(EXIT_FAILURE);
+    }
+
+    close(pipe_affichage[0]);
+
+    srand(time(NULL));
     init_game(&g);
     g.tab[2] = 2;
     ingame = true;
@@ -59,7 +78,7 @@ int main()
     pthread_create(&Goal, NULL, goal_loop, NULL);
 
     printf("2048 lancé\n");
-    print_debug_tab(&g);
+    write(pipe_affichage[1], &g, sizeof(game));
 
     // Ouverture FIFO
     mkfifo(PIPE_NAME, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
@@ -91,7 +110,9 @@ int main()
     pthread_join(MoveAndScore, NULL);
     pthread_join(Goal, NULL);
 
-    printf("Fin du jeu\n");
+    kill(getppid(), SIGINT);
+    
+    close(pipe_affichage[1]);
     return 0;
 }
 
@@ -104,8 +125,9 @@ void *moove_score_loop(void *arg)
         pause(); // attend SIGUSR1
         if(!ingame) break;
 
-        move_and_score(&g, current_direction);
-        print_debug_tab(&g);
+        if (move_and_score(&g, current_direction)) {
+            pthread_kill(Goal, SIGUSR1); 
+        }
 
     }
     return NULL;
@@ -119,8 +141,17 @@ void *goal_loop(void *arg)
         pause(); // attend SIGUSR1
         if(!ingame) break;
 
-        printf("[Goal] Vérification de l'état du jeu\n");
-        print_debug_tab(&g);
+        if (check_victory(&g)) {
+            g.gamestate = WIN;
+            ingame = false;
+        }
+        else if (check_end_game(&g)) {
+            g.gamestate = LOOSE;
+            ingame = false;
+        }
+        if (write(pipe_affichage[1], &g, sizeof(game)) < 0) {
+            perror("write pipe affichage");
+        }
 
     }
     return NULL;
