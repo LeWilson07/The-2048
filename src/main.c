@@ -16,8 +16,14 @@
 int fd;
 int ret;
 
+
+void restore_terminal() {
+    system("/bin/stty icanon echo");
+}
+
 void handle_sigint(int sig)
 {
+    restore_terminal();
     close(fd);
     kill(ret,SIGINT);
     exit(EXIT_SUCCESS);
@@ -61,30 +67,49 @@ int main()
         // sa.sa_handler = handle_sigint;
         // sigaction(SIGINT, &sa, NULL);
         my_sigaction(&sa,handle_sigint,SIGINT);
+        //juste icanon : désactive la validation avec entrée et echo : affiche pas les lettre quand tu les presses
+        system("/bin/stty -icanon -echo");
 
         char c;
         int dir;
 
 
-        while (1)
+    while (1)
         {
-            if (scanf(" %c", &c) <= 0) break;
+            // getchar() lit directement un caractère
+            c = getchar(); 
 
-            switch (c)
-            {
-                case 'z': dir = UP; break;
-                case 's': dir = DOWN; break;
-                case 'q': dir = LEFT; break;
-                case 'd': dir = RIGHT; break;
-                default: continue;
+            dir = -1; 
+            //les flèche renvoie 3 caractères a la suite, le 3ème est celui qui nous interesse pour savoir la dir
+            if (c == 27) { 
+                getchar(); 
+                
+                switch(getchar()) { 
+                    case 'A': dir = UP;    break; 
+                    case 'B': dir = DOWN;  break; 
+                    case 'C': dir = RIGHT; break; 
+                    case 'D': dir = LEFT;  break; 
+                }
+            }
+            // zqsd
+            else {
+                switch (c)
+                {
+                    case 'z': dir = UP;    break;
+                    case 's': dir = DOWN;  break;
+                    case 'q': dir = LEFT;  break;
+                    case 'd': dir = RIGHT; break;
+                }
             }
 
-            int n =write(fd, &dir, sizeof(int));
-            if(n<0){
-                perror("Write");
+
+            if (dir != -1) {
+                int n = write(fd, &dir, sizeof(int));
+                if(n < 0){
+                    perror("Write");
+                }
             }
         }
-    
     }
 
 
