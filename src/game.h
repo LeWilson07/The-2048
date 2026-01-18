@@ -7,6 +7,7 @@
 #define WIN 1
 #define LOOSE 2
 
+#define WINCONDITION  2048
 
 typedef struct game
 {

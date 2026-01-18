@@ -1,6 +1,5 @@
 
 #include "game.h"
-#include <stdio.h>
 void init_game(game *g){
     memset(g->tab,0,sizeof(g->tab));
     g->gamestate = 0;
@@ -22,7 +21,7 @@ bool check_victory(const game *g)
 {
     for (int i = 0; i < 16; i++)
     {
-        if (g->tab[i] == 2048)
+        if (g->tab[i] == WINCONDITION)
             return true;
     }
     return false;
@@ -39,25 +38,6 @@ void set_val(game *g, int i, int j)
 int get_val(const game *g, int i, int j)
 {
     return g->tab[i * 4 + j];
-}
-
-
-
-
-void print_debug_tab(game *g)
-{
-    int i, j;
-
-    printf("----- DEBUG GRID -----\n");
-    for (i = 0; i < 4; i++)
-    {
-        for (j = 0; j < 4; j++)
-        {
-            printf("%4d ", g->tab[i * 4 + j]);
-        }
-        printf("\n");
-    }
-    printf("----------------------\n");
 }
 
 
@@ -127,7 +107,6 @@ bool slide_and_merge(int line[4], int *score)
 
 bool move_and_score(game *g, direction direction)
 {
-    printf("move and score\n");
     bool moved = false;
     int i, j;
     int line[4];

@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include "game.h"
+#include "utils.h"
 
 #define RESET       "\x1B[0m"
 #define BOLD        "\x1B[1m"
@@ -20,6 +21,9 @@
 #define BG_512      "\x1B[48;5;220m"
 #define BG_1024     "\x1B[48;5;214m"
 #define BG_2048     "\x1B[48;5;220m"
+
+void  kill_handler(int s);
+
 
 void print_tile(int val) {
     if (val == 0) {
@@ -47,10 +51,23 @@ void print_tile(int val) {
 
     printf("|%s%s %4d %s", bg_color, fg_color, val, RESET);
 }
+int fd;
 
-int main() {
+int main(int argc, char *argv[]){
+    if (argc != 2) {
+        fprintf(stderr, "utilisation: affichage <fd>\n");
+        exit(EXIT_FAILURE);
+    }
+
+    fd = atoi(argv[1]);
     game g;
-    while (read(STDIN_FILENO, &g, sizeof(game)) > 0) {
+
+
+    struct sigaction killsig;
+    my_sigaction(&killsig,kill_handler,SIGINT);
+
+
+    while (read(fd, &g, sizeof(game)) > 0) {
         printf("\033[H\033[J"); 
 
         printf(BOLD "\n   === 2048 MiaouEntreprise ===\n\n" RESET);
@@ -66,7 +83,7 @@ int main() {
         }
 
         if (g.gamestate == WIN) {
-            printf("\n\x1B[32m" BOLD "   *** VICTOIRE ! TU AS ATTEINT 2048 ! ***\n" RESET);
+            printf("\n\x1B[32m" BOLD "   *** VICTOIRE ! TU AS ATTEINT %d ! ***\n" RESET,WINCONDITION);
         } else if (g.gamestate == LOOSE) {
             printf("\n\x1B[31m" BOLD "   *** GAME OVER : PLUS DE COUPS POSSIBLES ***\n" RESET);
         } else {
@@ -75,4 +92,9 @@ int main() {
     }
     printf("\x1B[0m\n");
     return 0;
+}
+
+void  kill_handler(int s){
+    close(fd);
+    exit(EXIT_SUCCESS);
 }

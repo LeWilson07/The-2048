@@ -26,7 +26,6 @@ int pipe_fd;
 int pipe_affichage[2];
 
 void sig_kill(int sig) { 
-    printf("bye bye\n");
     ingame=false;
 }
 
@@ -58,13 +57,27 @@ int main()
     }
 
     pid_t pid = fork();
+    if(pid<0){
+        perror("fork dans 20248");
+    }
     if (pid == 0) {
-        close(pipe_affichage[1]);
-        dup2(pipe_affichage[0], STDIN_FILENO);
-        execl("./bin/affichage", "affichage", NULL);
-        perror("execl");
+        // FILS : affichage
+        close(pipe_affichage[1]);  
+
+        char fd_str[10];
+        sprintf(fd_str, "%d", pipe_affichage[0]);
+
+        char *args[] = {
+            "./bin/affichage",
+            fd_str,
+            NULL
+        };
+
+        execv(args[0], args);
+        perror("execv");
         exit(EXIT_FAILURE);
     }
+
 
     close(pipe_affichage[0]);
 
@@ -94,7 +107,6 @@ int main()
 
         if(dir == -1)
         {
-            printf("Abandon du jeu\n");
             ingame = false;
             pthread_kill(MoveAndScore, SIGUSR1);
             pthread_kill(Goal, SIGUSR1);
@@ -113,7 +125,7 @@ int main()
     kill(getppid(), SIGINT);
     
     close(pipe_affichage[1]);
-    return 0;
+    return EXIT_SUCCESS;
 }
 
 // Thread Move & Score
