@@ -123,7 +123,7 @@ int main()
     pthread_join(Goal, NULL);
 
     kill(getppid(), SIGINT);
-    
+    kill(pid, SIGINT);
     close(pipe_affichage[1]);
     return EXIT_SUCCESS;
 }
